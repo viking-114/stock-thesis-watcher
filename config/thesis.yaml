@@ -1,0 +1,840 @@
+﻿# ---------------------------------------------------------------------------
+# thesis.yaml — sample investment thesis definitions (customize for your own portfolio)
+# ---------------------------------------------------------------------------
+# Adding or removing a stock is a pure configuration change. No application
+# code knows about any specific ticker.
+#
+# Field reference
+#   ticker                    Symbol used everywhere (upper case).
+#   company_name              Legal / common name, used for entity matching.
+#   cik                       Optional SEC CIK. If omitted it is resolved at
+#                             runtime from the SEC ticker->CIK mapping file.
+#   portfolio_role            Why this position exists in the portfolio.
+#   investment_thesis         The original thesis, in plain prose. This is the
+#                             text the LLM is asked to defend or challenge.
+#   key_growth_drivers        What has to keep working for the thesis to play out.
+#   critical_assumptions      Falsifiable statements. An event is material mainly
+#                             when it speaks to one of these.
+#   positive_signals          Evidence that strengthens the thesis.
+#   warning_signals           Early deterioration signs -> usually WATCH.
+#   thesis_breaking_conditions  Structural failures -> candidates for CRITICAL.
+#   primary_sources           Tier-1 sources (SEC, IR, official releases).
+#   trusted_industry_sources  Tier-2/3 sources that matter for this name.
+#   keywords                  Entity resolution. See app/thesis_engine.py.
+#     strong                  Alone sufficient to attribute an article.
+#     weak                    Needs a second signal (another weak term, or the
+#                             ticker symbol, or a strong term).
+#     exclude                 Article is rejected for this ticker if present.
+#   thesis_score_initial      Starting score, 0-100.
+#   next_earnings_date        Optional ISO date, used in the daily summary.
+# ---------------------------------------------------------------------------
+
+version: 1
+
+# Score bands are documented here so the interpretation lives with the data.
+score_bands:
+  - {min: 80, max: 100, label: "STRONG",          meaning: "Thesis strong"}
+  - {min: 70, max: 79,  label: "NORMAL",          meaning: "Normal monitoring"}
+  - {min: 55, max: 69,  label: "WATCH",           meaning: "Watch closely"}
+  - {min: 40, max: 54,  label: "REVIEW",          meaning: "Strong review required"}
+  - {min: 0,  max: 39,  label: "POSSIBLE_FAILURE", meaning: "Possible thesis failure"}
+
+defaults:
+  thesis_score_initial: 75
+  trusted_industry_sources:
+    - Reuters
+    - Financial Times
+    - The Wall Street Journal
+    - CNBC
+    - Bloomberg
+
+tickers:
+
+  # =========================================================================
+  - ticker: PG
+    company_name: "Procter & Gamble Company"
+    cik: "0000080424"
+    portfolio_role: "Core defensive consumer staples anchor. Low beta, dividend compounding, ballast against AI-cycle drawdowns."
+    investment_thesis: >
+      P&G owns a portfolio of category-leading daily-use brands with durable
+      pricing power. Superiority in product, packaging, communication, retail
+      execution and value lets it grow organic sales mid-single-digit through
+      a mix of volume and price, expand margins via productivity savings, and
+      convert that into high and reliable free cash flow returned through
+      dividends and buybacks. The position is owned for stability of cash
+      generation, not for growth.
+    key_growth_drivers:
+      - "Organic sales growth led by volume, not price alone"
+      - "Premiumisation and product superiority in Fabric & Home Care and Baby/Feminine/Family Care"
+      - "Productivity programme funding gross margin expansion"
+      - "Pricing power that survives private-label competition"
+      - "Emerging market volume growth, notably China recovery and India"
+      - "Free cash flow productivity at or above 90% supporting dividend growth"
+    critical_assumptions:
+      - "P&G retains pricing power without losing volume or market share"
+      - "Brand equity and product superiority remain intact versus private label"
+      - "Gross and operating margins are structurally defensible through commodity cycles"
+      - "Free cash flow productivity stays high enough to fund a growing dividend"
+      - "Organic volume growth does not turn persistently negative"
+      - "Market share is stable or rising in the majority of categories"
+    positive_signals:
+      - "Organic volume growth turning positive and broad-based"
+      - "Market share gains reported across a majority of categories"
+      - "Gross margin expansion driven by productivity rather than one-off pricing"
+      - "Raised organic sales or EPS guidance"
+      - "China or other emerging-market volume inflection"
+      - "Free cash flow productivity above 90%"
+    warning_signals:
+      - "Organic growth increasingly dependent on price with negative volume"
+      - "Sequential market share losses in core categories"
+      - "Rising trade spend or promotional intensity to hold shelf position"
+      - "Private label share gains in Fabric Care or Family Care"
+      - "Commodity or freight cost inflation not offset by productivity"
+      - "Retailer de-listing or shelf-space reduction"
+      - "Consumer trade-down commentary from major retailers"
+    thesis_breaking_conditions:
+      - "Multi-quarter organic volume decline combined with market share loss"
+      - "Structural loss of pricing power - price increases rolled back to defend volume"
+      - "Sustained gross margin compression not attributable to a commodity cycle"
+      - "Free cash flow productivity falling durably below 80%"
+      - "Dividend growth suspended or dividend cut"
+      - "Guidance cut for organic sales in consecutive quarters"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "P&G News", type: ir, url: "https://news.pg.com/press-releases"}
+    trusted_industry_sources:
+      - Reuters
+      - The Wall Street Journal
+      - Financial Times
+      - CNBC
+      - Grocery Dive
+    keywords:
+      strong: ["Procter & Gamble", "Procter and Gamble", "P&G"]
+      weak: ["Tide", "Pampers", "Gillette", "Olay", "Ariel", "Charmin", "Bounty", "Downy", "Oral-B", "Jon Moeller", "Andre Schulten"]
+      exclude: []
+    thesis_score_initial: 84
+
+  # =========================================================================
+  - ticker: PM
+    company_name: "Philip Morris International Inc."
+    cik: "0001413329"
+    portfolio_role: "Defensive cash-flow holding with a genuine growth option in smoke-free products."
+    investment_thesis: >
+      Philip Morris is transitioning from combustible cigarettes to smoke-free
+      products. IQOS heated tobacco and ZYN oral nicotine carry higher gross
+      margins than cigarettes and are growing volume at double-digit rates,
+      while the declining combustible business still throws off enough cash to
+      fund the transition and the dividend. The thesis is that smoke-free
+      becomes the majority of net revenue with margins at least as good as
+      combustibles, converting a melting ice cube into a growth compounder.
+    key_growth_drivers:
+      - "IQOS heated tobacco unit volume and geographic expansion"
+      - "ZYN nicotine pouch volume growth and US capacity expansion"
+      - "Smoke-free share of total net revenue rising toward and beyond 50%"
+      - "Smoke-free gross margin above combustible gross margin"
+      - "Combustible pricing power offsetting secular volume decline"
+      - "US market access for IQOS following the Altria agreement expiry"
+    critical_assumptions:
+      - "Smoke-free products are permitted to be sold and marketed in key markets"
+      - "IQOS and ZYN volume growth continues at a double-digit rate"
+      - "Smoke-free gross margin remains structurally above combustibles"
+      - "Combustible pricing continues to offset volume decline"
+      - "Regulatory and litigation risk does not close major markets"
+      - "Free cash flow covers the dividend with room for deleveraging"
+    positive_signals:
+      - "IQOS or ZYN volume beating guidance"
+      - "New market launches or regulatory authorisation (for example US FDA MRTP/PMTA outcomes)"
+      - "Smoke-free net revenue share milestones"
+      - "ZYN capacity expansion coming online ahead of schedule"
+      - "Raised full-year currency-neutral EPS guidance"
+      - "Deleveraging ahead of plan"
+    warning_signals:
+      - "Slowing IQOS device or consumable growth in Japan or Europe"
+      - "ZYN out-of-stock or capacity constraints persisting"
+      - "New excise tax proposals on heated tobacco or nicotine pouches"
+      - "Flavour restrictions in significant markets"
+      - "Illicit trade or grey-market share gains"
+      - "Rising litigation activity in a major jurisdiction"
+    thesis_breaking_conditions:
+      - "Ban or effective prohibition of heated tobacco or nicotine pouches in a top-five market"
+      - "Punitive taxation removing the smoke-free margin advantage"
+      - "Multi-quarter decline in smoke-free volumes"
+      - "Adverse litigation with material and recurring financial liability"
+      - "Free cash flow no longer covering the dividend"
+      - "Loss of market access for IQOS in the United States"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "PMI Investor Relations", type: rss, url: "https://philipmorrisinternational.gcs-web.com/rss/news-releases.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Financial Times
+      - The Wall Street Journal
+      - CNBC
+      - Tobacco Reporter
+    keywords:
+      strong: ["Philip Morris International", "Philip Morris"]
+      weak: ["IQOS", "ZYN", "Marlboro", "heated tobacco", "nicotine pouch", "Terea", "Veev", "Jacek Olczak", "Swedish Match"]
+      exclude: ["Altria", "Philip Morris USA"]
+    thesis_score_initial: 82
+
+  # =========================================================================
+  - ticker: NVDA
+    company_name: "NVIDIA Corporation"
+    cik: "0001045810"
+    portfolio_role: "Core AI compute platform holding. Largest single source of portfolio AI beta."
+    investment_thesis: >
+      NVIDIA is the platform on which accelerated computing is built. The moat
+      is not the GPU alone but the combination of silicon cadence, CUDA and the
+      software stack above it, networking (NVLink, InfiniBand, Spectrum-X) and
+      full rack-scale systems. As long as hyperscalers, neoclouds, enterprises
+      and sovereigns keep raising AI capital expenditure, NVIDIA captures the
+      majority of the incremental compute dollar at gross margins in the
+      mid-seventies. The thesis is about durable platform economics, not about
+      any single product generation.
+    key_growth_drivers:
+      - "Hyperscaler and neocloud AI capital expenditure growth"
+      - "Data-centre compute revenue and rack-scale systems (GB200/GB300 class and successors)"
+      - "Networking attach rate - NVLink, InfiniBand, Spectrum-X Ethernet"
+      - "CUDA and the software ecosystem raising switching costs"
+      - "Inference workload growth outpacing training"
+      - "Sovereign AI and enterprise AI factory buildouts"
+    critical_assumptions:
+      - "Hyperscaler AI capital expenditure continues to grow year over year"
+      - "CUDA and the software ecosystem retain a structural switching-cost advantage"
+      - "Major customers do not permanently displace NVIDIA with internal silicon at scale"
+      - "Gross margin remains in the historical mid-seventies range through product transitions"
+      - "AI demand growth is structural rather than a one-off buildout"
+      - "Supply chain, notably CoWoS and HBM, keeps pace with demand"
+      - "Export controls do not remove a materially larger share of the addressable market"
+    positive_signals:
+      - "Hyperscalers raising capital expenditure guidance"
+      - "Data-centre revenue and guidance above expectations"
+      - "New large sovereign or enterprise AI commitments"
+      - "Networking revenue growing faster than compute"
+      - "Gross margin guided flat to higher through a product transition"
+      - "Supply constraints easing - additional CoWoS or HBM capacity secured"
+      - "Major customer publicly standardising on the NVIDIA platform"
+    warning_signals:
+      - "Hyperscaler commentary hinting at capital expenditure digestion"
+      - "Lengthening lead times interpreted as demand rather than supply"
+      - "Inventory or purchase commitments growing faster than revenue"
+      - "Customer concentration increasing"
+      - "Competitive benchmark wins by alternative accelerators"
+      - "Gross margin guided down more than a normal ramp would explain"
+      - "New export restrictions on a significant market"
+    thesis_breaking_conditions:
+      - "One or more hyperscalers materially and explicitly cutting planned AI infrastructure spending"
+      - "A top customer permanently migrating the bulk of its AI workloads to internal silicon"
+      - "CUDA losing its structural advantage - credible mass migration to an open or rival stack"
+      - "Gross margin deterioration well beyond normal product-cycle variation, sustained over quarters"
+      - "Structural slowdown in AI demand confirmed by multiple primary sources"
+      - "Data-centre revenue declining year over year outside a single transition quarter"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "NVIDIA Newsroom", type: rss, url: "https://nvidianews.nvidia.com/releases.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - Financial Times
+      - The Wall Street Journal
+      - CNBC
+      - SemiAnalysis
+      - The Information
+      - DigiTimes
+    keywords:
+      strong: ["NVIDIA", "Nvidia"]
+      weak: ["CUDA", "Blackwell", "Hopper", "GB200", "GB300", "Rubin", "H100", "H200", "NVLink", "Spectrum-X", "Jensen Huang", "AI accelerator", "GPU cluster"]
+      exclude: []
+    thesis_score_initial: 88
+
+  # =========================================================================
+  - ticker: AVGO
+    company_name: "Broadcom Inc."
+    cik: "0001730168"
+    portfolio_role: "Second AI compute leg - custom silicon and networking, plus a defensive infrastructure software annuity."
+    investment_thesis: >
+      Broadcom monetises AI two ways: custom accelerators (XPUs) co-designed
+      with a small number of very large customers, and the merchant networking
+      silicon (Tomahawk, Jericho) that connects those clusters. Around that
+      sits a high-margin, sticky infrastructure software business, now anchored
+      by VMware moving to a subscription model. The combination produces AI
+      growth with software-like free cash flow and a management team with a
+      long record of margin discipline and deleveraging.
+    key_growth_drivers:
+      - "Custom AI accelerator (XPU) programmes at hyperscale customers"
+      - "AI networking silicon - Tomahawk and Jericho switch and routing families"
+      - "Expansion from two or three XPU customers to a broader set of prospects"
+      - "VMware subscription conversion and VCF adoption"
+      - "Free cash flow conversion and deleveraging post-VMware"
+      - "Non-AI semiconductor recovery as a cyclical kicker"
+    critical_assumptions:
+      - "Existing custom accelerator programmes stay with Broadcom across generations"
+      - "AI semiconductor revenue continues to grow at a high rate"
+      - "Networking share is not lost to merchant or in-house alternatives"
+      - "VMware subscription conversion completes without material customer churn"
+      - "Operating margins and free cash flow support continued deleveraging"
+      - "Customer concentration risk does not become customer loss"
+    positive_signals:
+      - "New XPU customer announced or a prospect converting to a committed programme"
+      - "Raised AI revenue outlook"
+      - "Large multi-year AI orders or backlog disclosure"
+      - "Networking design wins at hyperscalers"
+      - "VMware ARR or renewal metrics ahead of plan"
+      - "Debt reduction ahead of schedule"
+    warning_signals:
+      - "A hyperscaler dual-sourcing an existing XPU programme"
+      - "AI revenue growth decelerating faster than guided"
+      - "VMware customer churn or pricing pushback becoming visible"
+      - "Non-AI semiconductor weakness persisting longer than a normal cycle"
+      - "Rising customer concentration"
+      - "Gross margin mix pressure from XPU versus merchant silicon"
+    thesis_breaking_conditions:
+      - "Loss of a major custom accelerator programme to a competitor or to in-house design"
+      - "AI semiconductor revenue declining year over year"
+      - "Structural share loss in AI networking silicon"
+      - "VMware integration failing - material ARR decline or mass customer defection"
+      - "Leverage rising because free cash flow deteriorates rather than because of an acquisition"
+      - "Operating margin structurally impaired by mix shift"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Broadcom News", type: rss, url: "https://investors.broadcom.com/rss/news-releases.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - Financial Times
+      - CNBC
+      - SemiAnalysis
+      - The Information
+      - DigiTimes
+    keywords:
+      strong: ["Broadcom"]
+      weak: ["VMware", "Tomahawk", "Jericho", "XPU", "custom accelerator", "Hock Tan", "VMware Cloud Foundation", "custom AI chip"]
+      exclude: []
+    thesis_score_initial: 85
+
+  # =========================================================================
+  - ticker: ANET
+    company_name: "Arista Networks, Inc."
+    cik: "0001596532"
+    portfolio_role: "AI data-centre networking leader - high-quality, capital-light way to own the AI back-end network."
+    investment_thesis: >
+      Arista wins because of software. EOS is a single binary image across the
+      whole portfolio with a state-based publish/subscribe architecture, which
+      makes very large networks operable at a cost the incumbents cannot match.
+      As AI clusters move from InfiniBand to Ethernet for back-end networking,
+      Arista is positioned to take a large share of a rapidly growing market
+      while retaining leadership in high-speed data-centre front-end switching.
+      The risk that has to be monitored continuously is customer concentration.
+    key_growth_drivers:
+      - "Ethernet displacing InfiniBand in AI back-end networks"
+      - "800G and higher-speed port shipments"
+      - "AI cluster trials converting into production deployments"
+      - "EOS and CloudVision software stickiness"
+      - "Campus and enterprise expansion diversifying revenue"
+      - "Share gains against Cisco and white box in high-speed data-centre switching"
+    critical_assumptions:
+      - "Ethernet wins the AI back-end network against InfiniBand and proprietary fabrics"
+      - "Arista retains its top hyperscale customers across cluster generations"
+      - "EOS remains a genuine operational advantage rather than a commodity"
+      - "Gross margin holds in the low-to-mid sixties despite hyperscaler pricing pressure"
+      - "Customer concentration does not become a single-customer dependency"
+      - "White-box and merchant-silicon competition does not commoditise the software layer"
+    positive_signals:
+      - "AI networking revenue targets raised"
+      - "New hyperscale or neocloud customer disclosed"
+      - "AI trials converting to large production deployments"
+      - "Market share gains in high-speed data-centre ports"
+      - "Campus or enterprise revenue growing as a share of the mix"
+      - "Guidance raised on back-end Ethernet adoption"
+    warning_signals:
+      - "A top-two customer reducing its share of revenue or shifting to white box"
+      - "Gross margin guided lower on customer mix"
+      - "Competitive wins announced by Cisco, Nokia or Celestica at named accounts"
+      - "AI trial cohort not converting on schedule"
+      - "Lead times shortening in a way that implies weaker demand"
+      - "Rising concentration - two customers exceeding a large share of revenue"
+    thesis_breaking_conditions:
+      - "Loss of a top-two hyperscale customer, or that customer moving to in-house or white-box switching at scale"
+      - "Back-end AI networking standardising on a fabric where Arista has no position"
+      - "Sustained market share loss in high-speed data-centre switching"
+      - "Structural gross margin decline below the mid-fifties"
+      - "Revenue growth turning negative outside a single digestion quarter"
+      - "EOS advantage neutralised by open network operating systems at major accounts"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Arista Investor Relations", type: rss, url: "https://investors.arista.com/rss/pressrelease.aspx"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - CNBC
+      - Financial Times
+      - SemiAnalysis
+      - Network World
+      - The Information
+    keywords:
+      strong: ["Arista Networks", "Arista"]
+      weak: ["EOS", "CloudVision", "Jayshree Ullal", "Ethernet fabric", "back-end network", "800G switch", "Ultra Ethernet"]
+      exclude: []
+    thesis_score_initial: 82
+
+  # =========================================================================
+  - ticker: MRVL
+    company_name: "Marvell Technology, Inc."
+    cik: "0001835632"
+    portfolio_role: "Higher-beta AI infrastructure exposure through interconnect and custom silicon."
+    investment_thesis: >
+      Marvell supplies the connectivity and custom silicon that scale AI
+      clusters: PAM4 DSPs for optical modules, retimers, and co-designed custom
+      accelerators and XPU attach components for hyperscalers. As cluster sizes
+      grow, interconnect content per accelerator grows faster than compute, and
+      the transition from 800G to 1.6T plus the move toward co-packaged and
+      silicon-photonics architectures is a content-per-port tailwind. The
+      thesis depends on winning and holding a small number of very large
+      programmes.
+    key_growth_drivers:
+      - "800G to 1.6T optical transition and PAM4 DSP content growth"
+      - "Custom AI silicon programmes at hyperscale customers"
+      - "Active electrical cable and retimer attach in scale-up domains"
+      - "Data-centre revenue mix rising versus legacy enterprise and carrier"
+      - "Silicon photonics and co-packaged optics roadmap"
+      - "Backlog and design-win pipeline conversion into production revenue"
+    critical_assumptions:
+      - "Marvell retains its existing custom silicon programmes through the next generation"
+      - "PAM4 DSP share is defended against in-house and competing merchant DSPs"
+      - "The 1.6T transition happens on the expected timeline"
+      - "Optical architecture changes such as LPO/LRO or CPO do not eliminate DSP content"
+      - "Customer concentration does not become customer loss"
+      - "Data-centre growth more than offsets legacy end-market decline"
+    positive_signals:
+      - "New custom silicon design win or programme confirmed"
+      - "1.6T DSP production ramp announced"
+      - "Data-centre revenue guidance raised"
+      - "Multi-year AI revenue targets increased at an investor event"
+      - "Silicon photonics or CPO product announcements with named customers"
+      - "Legacy end markets bottoming"
+    warning_signals:
+      - "Reports of a custom programme being dual-sourced or re-bid"
+      - "Linear pluggable optics gaining traction and removing DSP content"
+      - "Hyperscaler moving optical DSP in-house"
+      - "Data-centre revenue growth decelerating faster than peers"
+      - "Inventory build at optical module makers"
+      - "Programme schedule slipping by a quarter or more"
+    thesis_breaking_conditions:
+      - "Loss or cancellation of a major custom silicon programme"
+      - "Structural DSP share loss to a competitor or to a customer's internal design"
+      - "Optical architecture transition that removes DSP content from the mainstream path"
+      - "Data-centre revenue declining year over year"
+      - "Gross margin structurally impaired by custom-silicon mix without volume offset"
+      - "Top customer publicly disengaging"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Marvell Investor Relations", type: ir, url: "https://investor.marvell.com/news-releases"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - CNBC
+      - SemiAnalysis
+      - LightCounting
+      - Lightwave
+      - DigiTimes
+      - The Information
+    keywords:
+      strong: ["Marvell Technology", "Marvell"]
+      weak: ["PAM4", "DSP", "1.6T", "800G", "silicon photonics", "co-packaged optics", "Matt Murphy", "custom AI silicon", "retimer", "active electrical cable"]
+      exclude: ["Marvel Entertainment", "Marvel Studios", "Marvel Comics"]
+    thesis_score_initial: 76
+
+  # =========================================================================
+  - ticker: VRT
+    company_name: "Vertiv Holdings Co"
+    cik: "0001674101"
+    portfolio_role: "Data-centre physical infrastructure - power and thermal picks-and-shovels exposure to AI buildout."
+    investment_thesis: >
+      Every AI rack needs power delivery and heat removal, and rack densities
+      are rising faster than legacy air cooling can handle. Vertiv sells the
+      power train (busway, UPS, switchgear, power management) and the thermal
+      train (CDUs, coolant distribution, liquid cooling, chillers) into that
+      buildout, with a large installed base driving high-margin service
+      revenue. The thesis is that orders and backlog keep compounding while
+      operating leverage lifts margins as the mix shifts toward liquid cooling
+      and integrated modular solutions.
+    key_growth_drivers:
+      - "Hyperscale and colocation data-centre construction"
+      - "Liquid cooling adoption as rack density rises"
+      - "Orders growth and backlog conversion"
+      - "Attached service and spares revenue from the installed base"
+      - "Capacity expansion and factory utilisation"
+      - "Operating margin expansion from pricing and mix"
+    critical_assumptions:
+      - "Data-centre capital expenditure by hyperscalers and colocation providers continues to grow"
+      - "Orders and backlog continue to grow year over year"
+      - "Vertiv holds share against Schneider, Eaton, Munters and Chinese entrants"
+      - "Liquid cooling wins are captured rather than lost to hyperscaler in-house designs"
+      - "Adjusted operating margins expand with volume rather than compress on mix"
+      - "Supply chain and capacity keep pace with order intake"
+    positive_signals:
+      - "Orders or backlog growth above expectations"
+      - "Raised full-year organic growth or margin guidance"
+      - "Major liquid cooling design win or reference deployment"
+      - "New capacity announcements matched to committed demand"
+      - "Pipeline commentary from hyperscalers implying multi-year visibility"
+      - "Service revenue growing as a share of the mix"
+    warning_signals:
+      - "Order growth decelerating or book-to-bill falling below one"
+      - "Backlog flat or declining sequentially"
+      - "Margin pressure from project mix or input costs"
+      - "A hyperscaler standardising on a competing cooling vendor"
+      - "Project delays or push-outs cited by customers"
+      - "Rising competitive intensity in liquid cooling from lower-cost entrants"
+    thesis_breaking_conditions:
+      - "Backlog declining year over year alongside a book-to-bill below one for multiple quarters"
+      - "Hyperscalers materially cutting data-centre construction plans"
+      - "Structural share loss in liquid cooling to a competitor or to in-house designs"
+      - "Adjusted operating margin compressing structurally despite volume growth"
+      - "Major customer cancelling committed capacity"
+      - "Organic growth turning negative outside a single quarter"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Vertiv Investor Relations", type: rss, url: "https://investors.vertiv.com/rss/pressrelease.aspx"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - CNBC
+      - Data Center Dynamics
+      - Data Center Frontier
+      - SemiAnalysis
+    keywords:
+      strong: ["Vertiv"]
+      weak: ["liquid cooling", "coolant distribution unit", "CDU", "data center cooling", "data centre cooling", "thermal management", "Giordano Albertazzi", "busway", "rack power"]
+      exclude: []
+    thesis_score_initial: 78
+
+  # =========================================================================
+  - ticker: CEG
+    company_name: "Constellation Energy Corporation"
+    cik: "0001868275"
+    portfolio_role: "Power and nuclear exposure to structurally rising data-centre electricity demand."
+    investment_thesis: >
+      Constellation owns the largest carbon-free generation fleet in the United
+      States, dominated by nuclear. Data-centre load growth is arriving faster
+      than new firm capacity can be built, which tightens power markets and
+      raises the value of always-on, carbon-free baseload. Long-dated power
+      purchase agreements with hyperscalers convert a commodity generator into
+      something closer to a contracted infrastructure asset, with production
+      tax credits providing a downside floor on nuclear economics.
+    key_growth_drivers:
+      - "Long-term power purchase agreements with data-centre and hyperscale customers"
+      - "Rising capacity and energy prices in PJM and other tight markets"
+      - "Nuclear production tax credit providing a revenue floor"
+      - "Plant uprates, licence extensions and restarts adding capacity"
+      - "Load growth from electrification and AI data centres"
+      - "Capital allocation - buybacks and dividend growth from strong free cash flow"
+    critical_assumptions:
+      - "Data-centre driven electricity demand growth continues"
+      - "Long-term contracts are signed at prices above historical merchant levels"
+      - "Nuclear fleet availability and capacity factors remain high"
+      - "Regulatory treatment of co-located load and behind-the-meter arrangements stays workable"
+      - "The production tax credit floor remains in place"
+      - "Capacity market design continues to reward firm carbon-free generation"
+    positive_signals:
+      - "New long-term PPA with a hyperscaler at attractive pricing"
+      - "Favourable FERC or state regulatory ruling on co-located load"
+      - "Capacity auction clearing prices above expectations"
+      - "Licence extensions, uprates or a restart milestone achieved"
+      - "Raised adjusted operating earnings guidance"
+      - "Increased buyback authorisation or dividend"
+    warning_signals:
+      - "Adverse regulatory commentary on behind-the-meter data-centre arrangements"
+      - "Capacity auction price caps or market design changes"
+      - "Unplanned outages reducing capacity factors"
+      - "Slower than expected contracting of uncontracted volumes"
+      - "Political pressure over retail electricity prices attributed to data centres"
+      - "Rising nuclear fuel or operating costs"
+    thesis_breaking_conditions:
+      - "Regulatory decision that blocks or heavily penalises co-located data-centre load"
+      - "Repeal or material weakening of the nuclear production tax credit"
+      - "Prolonged forced outage or safety event at a major plant"
+      - "Capacity market redesign that caps prices well below current levels"
+      - "Data-centre power demand growth stalling"
+      - "Contracted margin declining as legacy hedges roll off without replacement"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Constellation Investor Relations", type: rss, url: "https://investors.constellationenergy.com/rss/news-releases.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - Financial Times
+      - Utility Dive
+      - E&E News
+      - RTO Insider
+    keywords:
+      strong: ["Constellation Energy"]
+      weak: ["Calpine", "Clinton Clean Energy", "Crane Clean Energy", "Three Mile Island", "nuclear PPA", "PJM capacity auction", "Joe Dominguez", "behind-the-meter", "co-located load"]
+      exclude: ["Constellation Brands", "Constellation Software"]
+    thesis_score_initial: 79
+
+  # =========================================================================
+  - ticker: FCX
+    company_name: "Freeport-McMoRan Inc."
+    cik: "0000831259"
+    portfolio_role: "Commodity leg - copper exposure to electrification, grid buildout and AI power demand."
+    investment_thesis: >
+      Copper demand is being pulled by grid investment, electrification,
+      electric vehicles and data-centre power infrastructure, while supply is
+      structurally constrained by declining ore grades, permitting timelines
+      and a decade of underinvestment in new mines. Freeport is one of the few
+      large, liquid, low-cost producers with growth options - Grasberg, the
+      leach recovery initiative and US brownfield expansions - that can be
+      brought on without waiting a decade. The thesis is about the copper price
+      cycle plus company-specific volume growth.
+    key_growth_drivers:
+      - "Structural copper supply deficit"
+      - "Grasberg block cave production and grade profile"
+      - "Leach recovery initiative adding low-capital pounds"
+      - "US brownfield expansion optionality"
+      - "Electrification, grid and data-centre copper intensity"
+      - "Unit net cash cost discipline"
+    critical_assumptions:
+      - "Long-term copper demand growth from electrification remains intact"
+      - "New copper supply remains constrained - no wave of large new mines"
+      - "Grasberg operates without prolonged disruption"
+      - "Indonesian regulation, export permits and smelter requirements remain manageable"
+      - "Unit net cash costs stay competitive"
+      - "Resource nationalism does not materially change the ownership economics"
+    positive_signals:
+      - "Copper price strength driven by demand rather than speculative positioning"
+      - "Leach recovery volumes ahead of target"
+      - "Production or cost guidance improved"
+      - "Favourable resolution of Indonesian export or smelter terms"
+      - "Major competitor supply disruption tightening the market"
+      - "New expansion project approved with attractive returns"
+    warning_signals:
+      - "Grasberg operational incident or production guidance cut"
+      - "Indonesian regulatory or fiscal changes under discussion"
+      - "Unit net cash costs rising faster than guided"
+      - "Chinese demand weakness in construction and grid"
+      - "Large new copper supply being sanctioned globally"
+      - "Treatment and refining charge dislocations signalling concentrate imbalance"
+    thesis_breaking_conditions:
+      - "Prolonged Grasberg shutdown or loss of operating rights"
+      - "Indonesian expropriation, forced divestment on poor terms, or a permanent export ban"
+      - "Structural copper demand decline - substitution or thrifting at scale"
+      - "A wave of new low-cost supply eliminating the projected deficit"
+      - "Unit costs rising to a level that removes free cash flow at mid-cycle copper prices"
+      - "Multi-year copper price collapse driven by demand destruction rather than a cyclical dip"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Freeport Investor Relations", type: rss, url: "https://investors.fcx.com/rss/pressrelease.aspx"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - Financial Times
+      - Mining.com
+      - S&P Global Commodity Insights
+      - Fastmarkets
+    keywords:
+      strong: ["Freeport-McMoRan", "Freeport McMoRan"]
+      weak: ["Grasberg", "copper price", "copper supply", "copper mine", "Cerro Verde", "El Abra", "Morenci", "Kathleen Quirk", "leach recovery", "Indonesia smelter"]
+      exclude: []
+    thesis_score_initial: 74
+
+  # =========================================================================
+  - ticker: CRWD
+    company_name: "CrowdStrike Holdings, Inc."
+    cik: "0001535527"
+    portfolio_role: "Recurring-revenue software holding - cybersecurity platform consolidation."
+    investment_thesis: >
+      CrowdStrike is consolidating security spend onto one agent and one data
+      layer. Falcon started in endpoint and has extended into cloud security,
+      identity protection, SIEM/next-gen log management and exposure
+      management, so each new module is sold into an installed base at very low
+      incremental cost. That produces high net retention, expanding module
+      adoption, improving operating margins and strong free cash flow. The
+      thesis is platform consolidation, not point-product growth.
+    key_growth_drivers:
+      - "ARR growth and net new ARR"
+      - "Module adoption rates - customers running five, six, seven or more modules"
+      - "Cloud security, identity protection and next-gen SIEM as growth vectors"
+      - "Gross and net retention rates"
+      - "Free cash flow margin expansion"
+      - "Displacement of legacy endpoint and SIEM incumbents"
+    critical_assumptions:
+      - "ARR continues to compound at a high rate"
+      - "Gross retention stays at or near historical highs"
+      - "Module attach continues to expand within the installed base"
+      - "Falcon remains competitive against Microsoft Defender, SentinelOne and Palo Alto"
+      - "Free cash flow margin continues to expand"
+      - "No repeat of an outage or breach that damages platform trust"
+    positive_signals:
+      - "Net new ARR above expectations"
+      - "Large multi-module or Falcon Flex commitments"
+      - "Cloud, identity or SIEM module ARR milestones"
+      - "Retention metrics stable or improving"
+      - "Raised ARR or free cash flow guidance"
+      - "Competitive displacement wins disclosed"
+    warning_signals:
+      - "Net new ARR decelerating"
+      - "Gross retention slipping"
+      - "Longer sales cycles or budget scrutiny commentary"
+      - "Microsoft bundling pressure showing up in win rates"
+      - "Discounting or customer commitment packages weighing on ARR quality"
+      - "Any service disruption affecting customer endpoints"
+    thesis_breaking_conditions:
+      - "Another global outage or a breach of CrowdStrike's own platform"
+      - "Gross retention falling materially and durably below historical levels"
+      - "ARR growth decelerating to a level inconsistent with the platform thesis"
+      - "Structural competitive displacement by Microsoft or another platform vendor"
+      - "Free cash flow margin structurally declining"
+      - "Loss of federal or large enterprise certifications or trust"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "CrowdStrike Investor Relations", type: rss, url: "https://ir.crowdstrike.com/rss/news-releases.xml"}
+      - {name: "CISA Advisories", type: rss, attribution: keyword, url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - CNBC
+      - The Information
+      - BleepingComputer
+      - KrebsOnSecurity
+      - Dark Reading
+    keywords:
+      strong: ["CrowdStrike"]
+      weak: ["Falcon platform", "Falcon Flex", "Charlotte AI", "George Kurtz", "endpoint detection", "Next-Gen SIEM", "Falcon Complete"]
+      exclude: []
+    thesis_score_initial: 77
+
+  # =========================================================================
+  - ticker: LLY
+    company_name: "Eli Lilly and Company"
+    cik: "0000059478"
+    portfolio_role: "Large-cap growth holding - incretin franchise and pharmaceutical innovation."
+    investment_thesis: >
+      Eli Lilly leads the incretin market with tirzepatide (Mounjaro and
+      Zepbound) and has the deepest follow-on pipeline, including oral GLP-1
+      candidates and next-generation multi-agonists. Obesity and its
+      comorbidities represent one of the largest addressable markets in the
+      industry, and Lilly has spent heavily on manufacturing capacity to serve
+      it. The thesis is that Lilly converts incretin leadership into a decade
+      of above-peer revenue and earnings growth while the broader pipeline
+      backfills later patent expiries.
+    key_growth_drivers:
+      - "Mounjaro and Zepbound demand and prescription trends"
+      - "Manufacturing capacity expansion removing supply constraints"
+      - "Label expansions - sleep apnoea, cardiovascular, MASH, and others"
+      - "Oral GLP-1 (orforglipron) and next-generation incretin candidates"
+      - "Broader access and reimbursement including government coverage"
+      - "Pipeline beyond metabolics - oncology, immunology, neuroscience"
+    critical_assumptions:
+      - "Incretin market growth continues and Lilly retains a leading share"
+      - "Manufacturing capacity keeps pace with demand"
+      - "No unexpected safety signal for tirzepatide or the class"
+      - "Net pricing erosion is slower than volume growth"
+      - "Key pipeline readouts are broadly successful"
+      - "Patent and exclusivity protection holds in major markets"
+    positive_signals:
+      - "Prescription share gains versus competing incretins"
+      - "Positive phase 3 readouts or label expansion approvals"
+      - "Capacity expansions coming online ahead of schedule"
+      - "Raised revenue or EPS guidance"
+      - "Favourable reimbursement decisions broadening access"
+      - "Competitor setbacks in obesity or diabetes"
+    warning_signals:
+      - "Prescription trends decelerating or share losses to a competitor"
+      - "Net price pressure from rebates or government negotiation"
+      - "Manufacturing or supply issues"
+      - "Compounding, counterfeits or grey-market supply affecting demand"
+      - "Emerging tolerability or safety reports"
+      - "Delays in key trial readouts"
+    thesis_breaking_conditions:
+      - "A material class-wide or product-specific safety signal leading to label restriction or withdrawal"
+      - "Pivotal pipeline failure that removes a core growth pillar"
+      - "Durable share loss in incretins to a competing product"
+      - "Adverse patent ruling shortening exclusivity in a major market"
+      - "Pricing or reimbursement change that structurally resets incretin economics"
+      - "Revenue guidance cut driven by demand rather than supply"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Lilly Investor Relations", type: rss, url: "https://investor.lilly.com/rss/news-releases.xml"}
+      - {name: "FDA Drug Approvals", type: rss, attribution: keyword, url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/drugs/rss.xml"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - Financial Times
+      - The Wall Street Journal
+      - STAT News
+      - Endpoints News
+      - FiercePharma
+    keywords:
+      strong: ["Eli Lilly"]
+      weak: ["Mounjaro", "Zepbound", "tirzepatide", "orforglipron", "retatrutide", "Kisunla", "Verzenio", "David Ricks", "GLP-1", "incretin"]
+      exclude: []
+    thesis_score_initial: 80
+
+  # =========================================================================
+  - ticker: RKLB
+    company_name: "Rocket Lab Corporation"
+    cik: "0001819994"
+    portfolio_role: "High-risk asymmetric position. Small sizing, wide range of outcomes, monitored more tightly than the rest."
+    investment_thesis: >
+      Rocket Lab is attempting the transition from a small-launch provider into
+      an end-to-end space infrastructure company. Electron provides launch
+      cadence and cash today, Space Systems (satellite components, buses and
+      full spacecraft) already provides the majority of revenue, and Neutron is
+      the medium-lift vehicle that would unlock constellation deployment,
+      national security launch and potentially an in-house constellation. The
+      position is owned for the asymmetric payoff if Neutron succeeds, with the
+      explicit understanding that schedule slippage, cash burn and dilution are
+      the price of the option.
+    key_growth_drivers:
+      - "Neutron development milestones and first flight"
+      - "Electron launch cadence and pricing"
+      - "Space Systems revenue - components, buses, and prime contracts"
+      - "Government and national security contracts, including NSSL on-ramp"
+      - "Backlog growth and conversion into revenue"
+      - "Path to positive free cash flow"
+    critical_assumptions:
+      - "Neutron reaches first flight within a tolerable schedule slip"
+      - "Electron maintains a high launch cadence with a strong success rate"
+      - "Space Systems revenue keeps growing and converting from backlog"
+      - "Government and defence demand continues to expand"
+      - "The company can fund development without value-destructive dilution"
+      - "No catastrophic or repeated launch failures"
+    positive_signals:
+      - "Neutron milestones achieved - stage testing, Archimedes qualification, launch site readiness"
+      - "New large government or commercial contract awards"
+      - "Backlog growth with near-term conversion"
+      - "Electron cadence records and continued mission success"
+      - "Space Systems margin improvement"
+      - "Cash burn narrowing or financing secured on favourable terms"
+    warning_signals:
+      - "Neutron schedule slipping by a quarter or more"
+      - "Engine or stage test anomalies"
+      - "Cash burn accelerating versus plan"
+      - "Equity or convertible raises at depressed prices"
+      - "Backlog conversion slower than guided"
+      - "Customer delays or contract restructuring"
+      - "Key programme personnel departures"
+    thesis_breaking_conditions:
+      - "Neutron cancelled, or slipping by multiple years"
+      - "Repeated Electron launch failures damaging manifest and reputation"
+      - "Loss or cancellation of a major government contract"
+      - "Financing only available on severely dilutive or distressed terms"
+      - "Space Systems revenue declining"
+      - "Liquidity insufficient to reach Neutron first flight"
+    primary_sources:
+      - {name: "SEC EDGAR", type: sec}
+      - {name: "Rocket Lab Investor Relations", type: rss, url: "https://investors.rocketlabusa.com/rss/news-releases.xml"}
+      - {name: "NASA News", type: rss, attribution: keyword, url: "https://www.nasa.gov/news-release/feed/"}
+    trusted_industry_sources:
+      - Reuters
+      - Bloomberg
+      - SpaceNews
+      - Ars Technica
+      - Payload Space
+      - NASASpaceflight
+    keywords:
+      strong: ["Rocket Lab"]
+      weak: ["Neutron", "Electron rocket", "Archimedes engine", "Peter Beck", "HASTE", "Photon", "Wallops", "Mahia"]
+      exclude: []
+    thesis_score_initial: 62

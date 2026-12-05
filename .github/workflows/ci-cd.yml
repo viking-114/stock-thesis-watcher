@@ -1,0 +1,170 @@
+name: CI / Deploy
+
+# Tests and an image build run on every push and pull request.
+# A successful push to main additionally deploys to the VPS over SSH.
+#
+# Deployment is skipped (not failed) when the VPS secrets are absent, so the
+# repository works fine before you have set them up.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:        # lets you redeploy from the Actions tab without a push
+
+# Never let two deploys touch the VPS at once, and never cancel one midway.
+concurrency:
+  group: thesis-watcher-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------- tests --
+  test:
+    name: Tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The native deployment runs on whatever Python the VPS distribution
+        # ships: 3.10 on Ubuntu 22.04, 3.12 on 24.04. The Docker image pins
+        # 3.12. All of them have to work, so all of them are tested.
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run test suite
+        run: pytest
+
+      - name: Validate configuration
+        run: python -m app.main --check-config
+
+      - name: Guard against committed secrets
+        run: |
+          set -e
+          if git ls-files | grep -E '(^|/)\.env$|\.db$|\.sqlite3?$'; then
+            echo "::error::A .env or database file is tracked in git. Remove it and rotate any exposed credentials."
+            exit 1
+          fi
+          if git grep -nIE '\b[0-9]{8,10}:[A-Za-z0-9_-]{30,}\b' -- . ':!*.md' ':!.github'; then
+            echo "::error::What looks like a Telegram bot token is committed."
+            exit 1
+          fi
+          if git grep -nIE '\bsk-[A-Za-z0-9_-]{20,}\b' -- . ':!*.md' ':!.github'; then
+            echo "::error::What looks like an API key is committed."
+            exit 1
+          fi
+          echo "No secrets found in tracked files."
+
+  # ---------------------------------------------------------------- image --
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: thesis-watcher:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the image
+        # Proves the image starts, imports everything and parses both YAML files.
+        run: docker run --rm thesis-watcher:ci python -m app.main --check-config
+
+  # --------------------------------------------------------------- deploy --
+  deploy:
+    name: Deploy to VPS
+    needs: [test, docker]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether deployment is configured
+        id: check
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VPS_HOST / VPS_USER / VPS_SSH_KEY are not set — skipping deployment."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure SSH
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "${VPS_KNOWN_HOSTS:-}" ]; then
+            # Pinned host key: the runner will refuse to talk to an impostor.
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::VPS_KNOWN_HOSTS is not set — trusting the host key on first sight."
+            ssh-keyscan -p "${VPS_PORT:-22}" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PATH: ${{ secrets.VPS_PATH }}
+        run: |
+          set -euo pipefail
+          REMOTE_PATH="${VPS_PATH:-thesis-watcher}"
+          ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" \
+              -o BatchMode=yes -o ConnectTimeout=20 \
+              "$VPS_USER@$VPS_HOST" \
+              "set -euo pipefail; cd \"$REMOTE_PATH\"; ./scripts/deploy.sh"
+
+      - name: Verify the service is up
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PATH: ${{ secrets.VPS_PATH }}
+        run: |
+          set -euo pipefail
+          REMOTE_PATH="${VPS_PATH:-thesis-watcher}"
+          sleep 20   # let the service settle after the restart
+          # healthcheck.sh already detects native-vs-Docker and checks both the
+          # process and the application's own view of its scans. Calling it here
+          # keeps the deployment mode known in exactly one place.
+          ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" \
+              -o BatchMode=yes -o ConnectTimeout=20 \
+              "$VPS_USER@$VPS_HOST" \
+              "set -euo pipefail; cd \"$REMOTE_PATH\"; ./scripts/healthcheck.sh"
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

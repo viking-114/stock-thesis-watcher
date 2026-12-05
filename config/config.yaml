@@ -1,0 +1,430 @@
+# ---------------------------------------------------------------------------
+# config.yaml — runtime behaviour of the thesis watcher
+# ---------------------------------------------------------------------------
+# Secrets never live here. They come from environment variables (.env).
+# Anything in this file can be changed and picked up with a container restart.
+# ---------------------------------------------------------------------------
+
+app:
+  name: "thesis-watcher"
+  timezone: "Asia/Shanghai"          # overridable with APP_TIMEZONE
+  # Output language for Telegram messages and for the text the analyzer writes.
+  # "en" | "zh-CN" | "zh-TW" | "ja"  — see app/i18n.py. Overridable with
+  # APP_LANGUAGE. Changing it needs no code change and no database migration.
+  language: "zh-CN"
+  log_level: "INFO"                  # overridable with LOG_LEVEL
+  log_dir: "logs"
+  log_max_bytes: 3145728             # 3 MB per rotating log file
+  log_backup_count: 5
+  user_agent: "thesis-watcher/1.0 (personal portfolio monitoring; contact: set CONTACT_EMAIL)"
+
+database:
+  path: "data/thesis_watcher.db"     # overridable with DATABASE_PATH
+  # Tuned for a small VPS. Raw articles, dedup hashes, scan rows and alert
+  # bodies older than this are pruned. Events and score history are NEVER
+  # pruned — the thesis record is the point of the system.
+  retention_days: 90
+  prune_hour: 4                      # local-time hour for the nightly prune
+
+# ---------------------------------------------------------------------------
+# Scheduling. All intervals in minutes. Keep them polite: these are public
+# endpoints and SEC in particular enforces rate limits.
+# ---------------------------------------------------------------------------
+scheduling:
+  sec_interval_minutes: 5
+  ir_interval_minutes: 5
+  news_interval_minutes: 10
+  industry_interval_minutes: 15
+  health_check_interval_minutes: 5
+  daily_summary_time: "08:00"        # HH:MM in app.timezone
+  jitter_seconds: 30                 # spread jobs out so they do not all fire together
+  max_concurrent_fetches: 6
+
+# ---------------------------------------------------------------------------
+# Source reliability model.
+#
+# tier_scores       baseline reliability score for each tier (0-100)
+# domains           domain -> tier mapping. Longest suffix match wins.
+# unknown_tier      tier assigned to a domain that is not listed
+# tier4_can_escalate  Tier 4 may never on its own produce a CRITICAL alert.
+# ---------------------------------------------------------------------------
+sources:
+  tier_scores:
+    1: 98
+    2: 85
+    3: 65
+    4: 30
+  unknown_tier: 3
+  unknown_tier_score: 55
+  tier4_can_escalate: false
+
+  domains:
+    # ---- Tier 1: primary / official ------------------------------------
+    "sec.gov": 1
+    "www.sec.gov": 1
+    "efts.sec.gov": 1
+    "fda.gov": 1
+    "nrc.gov": 1
+    "ferc.gov": 1
+    "nasa.gov": 1
+    "europa.eu": 1
+    "federalreserve.gov": 1
+    "justice.gov": 1
+    "ftc.gov": 1
+    "bis.doc.gov": 1
+    "nvidianews.nvidia.com": 1
+    "investor.nvidia.com": 1
+    "investors.broadcom.com": 1
+    "investors.arista.com": 1
+    "investor.marvell.com": 1
+    "investors.vertiv.com": 1
+    "investors.constellationenergy.com": 1
+    "investors.fcx.com": 1
+    "ir.crowdstrike.com": 1
+    "investor.lilly.com": 1
+    "investors.rocketlabusa.com": 1
+    "news.pg.com": 1
+    "pginvestor.com": 1
+    "pmi.com": 1
+    "philipmorrisinternational.gcs-web.com": 1
+    "cisa.gov": 1
+    "tempus.com": 1
+    "investors.tempus.com": 1
+    "ast-science.com": 1
+    "investors.ionq.com": 1
+    "ionq.com": 1
+    "ir.blacksky.com": 1
+    "blacksky.com": 1
+    "investors.ouster.com": 1
+    "ouster.com": 1
+    "ir.redwirespace.com": 1
+    "ir.rdw.com": 1
+    "rdw.com": 1
+    "fcc.gov": 1
+    "businesswire.com": 1
+    "prnewswire.com": 1
+    "globenewswire.com": 1
+
+    # ---- Tier 2: top-tier financial media ------------------------------
+    "reuters.com": 2
+    "bloomberg.com": 2
+    "ft.com": 2
+    "wsj.com": 2
+    "cnbc.com": 2
+    "economist.com": 2
+    "barrons.com": 2
+    "marketwatch.com": 2
+    "nytimes.com": 2
+    "apnews.com": 2
+    "theinformation.com": 2
+    "semianalysis.com": 2
+    "spacenews.com": 2
+    "statnews.com": 2
+    "endpts.com": 2
+    "utilitydive.com": 2
+    "mining.com": 2
+    "datacenterdynamics.com": 2
+    "datacenterfrontier.com": 2
+
+    # ---- Tier 3: reputable but noisier ---------------------------------
+    "seekingalpha.com": 3
+    "fool.com": 3
+    "benzinga.com": 3
+    "investing.com": 3
+    "yahoo.com": 3
+    "finance.yahoo.com": 3
+    "zacks.com": 3
+    "thestreet.com": 3
+    "digitimes.com": 3
+    "tomshardware.com": 3
+    "arstechnica.com": 3
+    "theregister.com": 3
+    "bleepingcomputer.com": 3
+    "darkreading.com": 3
+    "fiercepharma.com": 3
+    "lightwaveonline.com": 3
+    "payloadspace.com": 3
+    "nasaspaceflight.com": 3
+    "networkworld.com": 3
+    "thequantuminsider.com": 3
+    "genomeweb.com": 3
+    "fiercebiotech.com": 3
+    "spectrum.ieee.org": 3
+    "pcmag.com": 3
+
+    # ---- Tier 4: discovery only, never sufficient alone ----------------
+    "reddit.com": 4
+    "x.com": 4
+    "twitter.com": 4
+    "stocktwits.com": 4
+    "substack.com": 4
+    "medium.com": 4
+    "youtube.com": 4
+    "discord.com": 4
+
+# ---------------------------------------------------------------------------
+# Feeds. Feeds with a `tickers:` list are only matched against those tickers;
+# feeds without one are matched against the whole portfolio.
+#   category: news | industry | regulator   (drives which job picks it up)
+# Per-ticker IR/company feeds live in thesis.yaml under primary_sources.
+# ---------------------------------------------------------------------------
+feeds:
+  - name: "Reuters Business"
+    url: "https://news.google.com/rss/search?q=when:2d+site:reuters.com+(NVIDIA+OR+Broadcom+OR+Arista+OR+Marvell+OR+Vertiv+OR+Constellation+Energy+OR+Freeport+OR+CrowdStrike+OR+%22Eli+Lilly%22+OR+%22Rocket+Lab%22+OR+%22Procter%22+OR+%22Philip+Morris%22+OR+%22Tempus+AI%22+OR+%22AST+SpaceMobile%22+OR+IonQ)&hl=en-US&gl=US&ceid=US:en"
+    category: news
+    enabled: true
+
+  - name: "CNBC Technology"
+    url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"
+    category: news
+    enabled: true
+
+  - name: "CNBC Earnings"
+    url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135"
+    category: news
+    enabled: true
+
+  - name: "MarketWatch Top Stories"
+    url: "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+    category: news
+    enabled: true
+
+  - name: "Yahoo Finance Headlines"
+    url: "https://finance.yahoo.com/news/rssindex"
+    category: news
+    enabled: true
+
+  - name: "SemiAnalysis"
+    url: "https://semianalysis.com/feed/"
+    category: industry
+    enabled: true
+    tickers: [NVDA, AVGO, ANET, MRVL, VRT]
+
+  - name: "Data Center Dynamics"
+    url: "https://www.datacenterdynamics.com/rss/"
+    category: industry
+    enabled: true
+    tickers: [NVDA, AVGO, ANET, MRVL, VRT, CEG]
+
+  - name: "Data Center Frontier"
+    url: "https://www.datacenterfrontier.com/__rss/website-scheduled-content.xml?input=%7B%22sectionAlias%22%3A%22home%22%7D"
+    category: industry
+    enabled: true
+    tickers: [VRT, CEG, ANET, NVDA]
+
+  - name: "SpaceNews"
+    url: "https://spacenews.com/feed/"
+    category: industry
+    enabled: true
+    tickers: [RKLB, ASTS, BKSY, RDW]
+
+  - name: "Utility Dive"
+    url: "https://www.utilitydive.com/feeds/news/"
+    category: industry
+    enabled: true
+    tickers: [CEG]
+
+  # Blocks automated clients with HTTP 403. Left here, disabled, so the choice
+  # is visible: flip to true if you add a provider that can reach it.
+  - name: "Mining.com"
+    url: "https://www.mining.com/feed/"
+    category: industry
+    enabled: false
+    tickers: [FCX]
+
+  - name: "BleepingComputer"
+    url: "https://www.bleepingcomputer.com/feed/"
+    category: industry
+    enabled: true
+    tickers: [CRWD]
+
+  # Also 403s automated clients. LLY keeps SEC, company IR and the FDA feed.
+  - name: "FiercePharma"
+    url: "https://www.fiercepharma.com/rss/xml"
+    category: industry
+    enabled: false
+    tickers: [LLY]
+
+  - name: "The Quantum Insider"
+    url: "https://thequantuminsider.com/feed/"
+    category: industry
+    enabled: true
+    tickers: [IONQ]
+
+  - name: "STAT News"
+    url: "https://www.statnews.com/feed/"
+    category: industry
+    enabled: true
+    tickers: [LLY, TEM]
+
+  - name: "The Register - Networks"
+    url: "https://www.theregister.com/headlines.atom"
+    category: industry
+    enabled: true
+    tickers: [NVDA, AVGO, ANET, MRVL, CRWD]
+
+# ---------------------------------------------------------------------------
+# SEC EDGAR. Filing forms listed under `material_forms` are treated as
+# primary-source evidence for CRITICAL escalation.
+# ---------------------------------------------------------------------------
+sec:
+  enabled: true
+  base_url: "https://www.sec.gov"
+  ticker_map_url: "https://www.sec.gov/files/company_tickers.json"
+  request_delay_seconds: 0.4         # SEC asks for <= 10 req/s; be well under
+  lookback_count: 20                 # filings pulled per ticker per scan
+  forms:
+    - "8-K"
+    - "10-Q"
+    - "10-K"
+    - "6-K"
+    - "20-F"
+    - "S-1"
+    - "S-3"
+    - "424B5"
+    - "SC 13D"
+    - "DEF 14A"
+  material_forms:                    # forms that can carry thesis-breaking news
+    - "8-K"
+    - "10-Q"
+    - "10-K"
+    - "6-K"
+    - "20-F"
+    - "424B5"
+    - "S-1"
+
+# ---------------------------------------------------------------------------
+# Optional news providers. Missing API keys simply disable the provider.
+# ---------------------------------------------------------------------------
+news_api:
+  enabled: true                      # requires NEWS_API_KEY
+  base_url: "https://newsapi.org/v2/everything"
+  page_size: 40
+  lookback_hours: 24
+  language: "en"
+
+# ---------------------------------------------------------------------------
+# Deduplication
+# ---------------------------------------------------------------------------
+dedup:
+  lookback_hours: 96
+  title_similarity_threshold: 0.80   # Jaccard over normalised title tokens
+  min_token_overlap: 4
+
+# ---------------------------------------------------------------------------
+# Classification / alerting policy
+# ---------------------------------------------------------------------------
+alerts:
+  # A CRITICAL classification is only allowed to stand if the evidence rules
+  # in app/thesis_engine.py are satisfied. Otherwise it is downgraded to WATCH.
+  enforce_critical_evidence: true
+  critical_min_confidence: 70
+  critical_min_severity: 65
+  # Rule B: how many independent Tier<=2 sources are required.
+  independent_tier2_sources_required: 2
+  # Rule C: single very high reliability source + objectively material event.
+  rule_c_min_source_score: 88
+  rule_c_min_severity: 80
+  material_event_types:
+    - guidance_cut
+    - contract_cancellation
+    - major_customer_loss
+    - regulatory_ban
+    - clinical_trial_failure
+    - product_recall
+    - accounting_issue
+    - executive_departure_ceo_cfo
+    - dividend_cut
+    - launch_failure
+    - plant_outage
+    - capex_cut
+  # POSITIVE events are normally batched into the daily summary. Only an
+  # unusually important one is pushed immediately.
+  positive_immediate_min_severity: 80
+  positive_immediate_min_confidence: 80
+  # Anti-flood
+  per_ticker_cooldown_minutes: 45    # suppress repeat CRITICAL on same ticker
+  max_alerts_per_hour: 10
+  max_sources_in_alert: 4
+
+# ---------------------------------------------------------------------------
+# Thesis scoring
+# ---------------------------------------------------------------------------
+scoring:
+  min_score: 0
+  max_score: 100
+  # Hard caps on how far the LLM is allowed to move a score in one event and
+  # in one day. Prevents headline-driven score thrash.
+  max_change_per_event: 12
+  max_daily_decrease: 20
+  max_daily_increase: 12
+  # A score only changes when the event is backed by evidence of at least this
+  # source score, or by a primary source.
+  min_source_score_for_change: 70
+  min_confidence_for_change: 60
+  # Classifications that are allowed to move the score at all.
+  score_changing_classifications: [CRITICAL, POSITIVE, WATCH]
+  # WATCH can only nudge, never swing.
+  watch_max_abs_change: 4
+  bands:
+    strong: 80
+    normal: 70
+    watch: 55
+    review: 40
+
+# ---------------------------------------------------------------------------
+# LLM semantic analysis. The LLM never decides alone: its output is clamped
+# and gated by the evidence rules above.
+# ---------------------------------------------------------------------------
+llm:
+  enabled: true
+  provider: "openai"                 # openai | openai_compatible | none
+  model: "gpt-4o-mini"               # or any OpenAI-compatible model (e.g. grok-3 via LLM_BASE_URL)
+  base_url: "https://api.openai.com/v1"
+  temperature: 0.1
+  max_output_tokens: 900
+  timeout_seconds: 60
+  max_retries: 3
+  # Cost control: only send events that passed pre-filtering, and cap per cycle.
+  max_events_per_cycle: 30
+  # Skip the LLM entirely for items that scored below this on the cheap
+  # keyword relevance pre-filter (0-100).
+  min_prefilter_relevance: 25
+  related_events_lookback_days: 14
+  related_events_limit: 6
+
+# ---------------------------------------------------------------------------
+# Telegram
+# ---------------------------------------------------------------------------
+telegram:
+  enabled: true                      # requires TELEGRAM_BOT_TOKEN + CHAT_ID
+  commands_enabled: true
+  # Append the command cheat-sheet to the bottom of the daily summary.
+  help_footer_in_summary: true
+  parse_mode: "HTML"
+  send_retries: 4
+  # Only these chat ids may use commands. Empty list = only TELEGRAM_CHAT_ID.
+  allowed_chat_ids: []
+
+# ---------------------------------------------------------------------------
+# Health monitoring
+# ---------------------------------------------------------------------------
+health:
+  stale_scan_threshold_minutes: 45   # no successful scan in this window -> alert
+  stale_sec_threshold_minutes: 60
+  alert_cooldown_minutes: 180        # never re-alert more often than this
+  recovery_notice: true              # send a one-line "recovered" message
+  source_failure_threshold: 5        # consecutive failures before a source is
+                                     # marked degraded
+  source_backoff_minutes: 30         # degraded sources are skipped this long
+
+# ---------------------------------------------------------------------------
+# HTTP client behaviour
+# ---------------------------------------------------------------------------
+http:
+  timeout_seconds: 25
+  connect_timeout_seconds: 10
+  max_retries: 3
+  backoff_base_seconds: 2
+  backoff_max_seconds: 30
+  verify_ssl: true

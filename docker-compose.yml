@@ -1,0 +1,42 @@
+services:
+  thesis-watcher:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: thesis-watcher:latest
+    container_name: thesis-watcher
+    restart: unless-stopped
+
+    # Secrets come from .env, which is never committed.
+    env_file:
+      - .env
+
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Shanghai}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Shanghai}
+      DATABASE_PATH: /app/data/thesis_watcher.db
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      PYTHONUNBUFFERED: "1"
+
+    volumes:
+      # Named-path bind mounts so the database and logs survive rebuilds,
+      # container removal and host reboots.
+      - ./data:/app/data
+      - ./logs:/app/logs
+      # Config is mounted read-only: edit on the host, restart to apply.
+      - ./config:/app/config:ro
+
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.main", "--healthcheck"]
+      interval: 120s
+      timeout: 20s
+      retries: 3
+      start_period: 180s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+    stop_grace_period: 30s
